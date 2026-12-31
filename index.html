@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<!--
+  WORKOUT INTERVAL TIMER
+
+  A web page is made of three languages, and this file has all three:
+
+    1. CSS        = how the page LOOKS   (colours, sizes) -> inside <style>
+    2. HTML       = what is ON the page  (text, buttons)  -> inside <body>
+    3. JavaScript = what the page DOES   (counting, beeps) -> inside <script>
+
+  To run it: double-click this file and it opens in your browser.
+  To change it: open it in a text editor, edit, save, then refresh the browser.
+
+  Text between these arrow marks is a "comment". The browser ignores it.
+  Comments are notes for people. CSS and JavaScript write them differently,
+  as you will see below.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- This line makes the page fit properly on a phone screen. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The title is the text shown on the browser tab. -->
+  <title>Workout Interval Timer</title>
+
+  <style>
+    /* ============ PART 1: CSS (how the page looks) ============
+       Each rule says WHICH thing to style, then HOW to style it.
+       A name with a dot, like .card, matches class="card" in the HTML.
+       A name with a hash, like #time, matches id="time" in the HTML. */
+
+    /* Count padding as part of an element's width, so sizes are predictable. */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* The whole page. The background changes colour with each phase. */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;              /* these three lines centre the card */
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, sans-serif;
+      color: #1c2530;
+      background: #33414f;        /* the "ready" colour: slate */
+      transition: background 0.3s;
+    }
+
+    /* JavaScript puts one of these class names on <body>.
+       Try changing the colours! */
+    body.work { background: #b93815; }   /* orange-red = work hard */
+    body.rest { background: #17695f; }   /* green      = rest      */
+    body.done { background: #2b4c9b; }   /* blue       = finished  */
+
+    /* The white box in the middle. */
+    .card {
+      width: 100%;
+      max-width: 420px;
+      padding: 28px 24px;
+      border-radius: 16px;
+      background: white;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 20px;
+    }
+
+    #phase {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    /* The big countdown. "tabular-nums" makes every digit the same width,
+       so the numbers do not wobble as they change. */
+    #time {
+      font-size: 96px;
+      font-weight: 700;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #round {
+      margin-bottom: 24px;
+      font-size: 18px;
+      color: #52606d;
+    }
+
+    /* Places the three setting boxes side by side. */
+    .settings {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .settings label {
+      font-size: 14px;
+      color: #52606d;
+    }
+
+    .settings input {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 4px;
+      border: 1px solid #8895a3;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 20px;
+      text-align: center;
+      color: #1c2530;
+    }
+
+    /* Places the three buttons side by side. */
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    button {
+      padding: 14px 4px;
+      border: 1px solid #1c2530;
+      border-radius: 8px;
+      background: white;
+      color: #1c2530;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* The Start button is filled in, because it is the main one. */
+    #startButton {
+      background: #1c2530;
+      color: white;
+    }
+
+    /* Anything that cannot be used right now looks faded. */
+    button:disabled,
+    input:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ============ PART 2: HTML (what is on the page) ============
+       Each id="..." is a name tag. JavaScript uses it to find that item. -->
+
+  <main class="card">
+    <h1>Workout Interval Timer</h1>
+
+    <!-- The display. JavaScript replaces this text as the timer runs. -->
+    <div id="phase" role="status">Ready</div>
+    <div id="time">0:30</div>
+    <div id="round">Round 1 of 8</div>
+
+    <!-- The settings. value="..." is the number you see when the page opens.
+         Change these to your own favourite workout. -->
+    <div class="settings">
+      <label>Work (sec)
+        <input id="workInput" type="number" inputmode="numeric" min="1" max="3600" value="60">
+      </label>
+      <label>Rest (sec)
+        <input id="restInput" type="number" inputmode="numeric" min="0" max="3600" value="15">
+      </label>
+      <label>Rounds
+        <input id="roundsInput" type="number" inputmode="numeric" min="1" max="99" value="8">
+      </label>
+    </div>
+
+    <!-- The buttons. -->
+    <div class="buttons">
+      <button id="startButton">Start</button>
+      <button id="pauseButton" disabled>Pause</button>
+      <button id="resetButton">Reset</button>
+    </div>
+  </main>
+
+  <script>
+    // ============ PART 3: JAVASCRIPT (what the page does) ============
+    // Two slashes start a comment in JavaScript.
+
+
+    // ----- 3a. FIND THE ITEMS ON THE PAGE -----
+    // We look up each item by its id and give it a short name to use later.
+    // "const" means the name will always point to the same thing.
+
+    const phaseText   = document.getElementById("phase");
+    const timeText    = document.getElementById("time");
+    const roundText   = document.getElementById("round");
+    const workInput   = document.getElementById("workInput");
+    const restInput   = document.getElementById("restInput");
+    const roundsInput = document.getElementById("roundsInput");
+    const startButton = document.getElementById("startButton");
+    const pauseButton = document.getElementById("pauseButton");
+    const resetButton = document.getElementById("resetButton");
+
+
+    // ----- 3b. THE TIMER'S MEMORY -----
+    // These "variables" remember what is happening right now.
+    // "let" means the value is allowed to change.
+
+    let phase = "ready";     // "ready", "work", "rest" or "done"
+    let running = false;     // true while the clock is counting down
+    let round = 1;           // which round we are on
+    let timeLeft = 0;        // time left in this interval, in milliseconds
+    let endTime = 0;         // the clock time when this interval will end
+    let ticker = null;       // the repeating job that updates the countdown
+
+    // The numbers you typed in, saved here when you press Start.
+    let workSeconds = 30;
+    let restSeconds = 15;
+    let totalRounds = 8;
+
+
+    // ----- 3c. READ THE SETTINGS -----
+    // A "function" is a set of steps with a name. The steps only run when
+    // the function is called, for example readSettings().
+
+    // Turns what was typed into a safe whole number. If the box is empty,
+    // too small or too big, it uses the nearest allowed number.
+    function readNumber(input) {
+      const smallest = Number(input.min);
+      const biggest = Number(input.max);
+      const typed = Math.floor(Number(input.value));
+      return Math.min(biggest, Math.max(smallest, typed));
+    }
+
+    function readSettings() {
+      workSeconds = readNumber(workInput);
+      restSeconds = readNumber(restInput);
+      totalRounds = readNumber(roundsInput);
+    }
+
+
+    // ----- 3d. MAKE A BEEP -----
+    // The browser can create sound by itself, so no sound file is needed.
+    // Browsers only allow sound after a click, so we switch the sound on
+    // when Start is pressed.
+
+    let audio = null;
+
+    function turnOnSound() {
+      if (audio === null) {
+        audio = new AudioContext();
+      }
+      audio.resume();
+    }
+
+    // pitch: higher number = higher note.
+    // length: how long the beep lasts, in seconds.
+    // delay: how many seconds to wait before it plays.
+    function beep(pitch, length, delay) {
+      const startAt = audio.currentTime + delay;
+      const tone = audio.createOscillator();   // makes the note
+      const volume = audio.createGain();       // controls how loud it is
+
+      tone.frequency.value = pitch;
+      volume.gain.setValueAtTime(0.4, startAt);
+      // Fade out at the end, so the beep does not finish with a click noise.
+      volume.gain.exponentialRampToValueAtTime(0.001, startAt + length);
+
+      // Connect the parts like cables: tone -> volume -> speakers.
+      tone.connect(volume);
+      volume.connect(audio.destination);
+      tone.start(startAt);
+      tone.stop(startAt + length);
+    }
+
+
+    // ----- 3e. UPDATE THE SCREEN -----
+    // This copies the timer's memory onto the page. We call it every time
+    // something changes.
+
+    // Turns 75 seconds into "1:15".
+    function formatTime(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return minutes + ":" + String(seconds).padStart(2, "0");
+    }
+
+    // Only changes the text if it is different from what is already there.
+    function setText(item, text) {
+      if (item.textContent !== text) {
+        item.textContent = text;
+      }
+    }
+
+    function updateScreen() {
+      const labels = { ready: "Ready", work: "Work", rest: "Rest", done: "Done!" };
+      const paused = !running && (phase === "work" || phase === "rest");
+
+      setText(phaseText, paused ? labels[phase] + " (paused)" : labels[phase]);
+      setText(timeText, formatTime(Math.ceil(timeLeft / 1000)));
+      setText(roundText, "Round " + round + " of " + totalRounds);
+
+      // This picks the background colour from the CSS at the top.
+      document.body.className = phase;
+
+      // Only allow the buttons that make sense right now.
+      startButton.textContent = paused ? "Resume" : "Start";
+      startButton.disabled = running;
+      pauseButton.disabled = !running;
+
+      // Lock the settings in the middle of a workout. Reset unlocks them.
+      const locked = running || paused;
+      workInput.disabled = locked;
+      restInput.disabled = locked;
+      roundsInput.disabled = locked;
+    }
+
+
+    // ----- 3f. MOVE FROM ONE INTERVAL TO THE NEXT -----
+    // The order is: work, rest, work, rest ... work, done.
+    // There is no rest after the last round, because you have finished.
+
+    function nextInterval() {
+      if (phase === "work" && round === totalRounds) {
+        phase = "done";
+        running = false;
+        timeLeft = 0;
+        clearInterval(ticker);               // stop the repeating job
+      } else if (phase === "work" && restSeconds > 0) {
+        phase = "rest";
+        endTime = endTime + restSeconds * 1000;
+      } else {
+        phase = "work";
+        round = round + 1;
+        endTime = endTime + workSeconds * 1000;
+      }
+    }
+
+    // One "tick" runs 10 times a second while the timer is running.
+    // It compares the real clock with endTime. That is more accurate than
+    // subtracting 1 every second, because browsers can tick a little late.
+    function tick() {
+      let intervalEnded = false;
+
+      // This is a loop ("while") in case the browser was asleep for so long
+      // that more than one interval has finished.
+      while (running && Date.now() >= endTime) {
+        nextInterval();
+        intervalEnded = true;
+      }
+
+      if (running) {
+        timeLeft = endTime - Date.now();
+      }
+
+      if (intervalEnded) {
+        if (phase === "done") {
+          beep(880, 0.2, 0);                 // three beeps: workout finished
+          beep(880, 0.2, 0.3);
+          beep(1175, 0.6, 0.6);
+        } else if (phase === "work") {
+          beep(880, 0.4, 0);                 // high beep: time to work
+        } else {
+          beep(440, 0.4, 0);                 // low beep: time to rest
+        }
+      }
+
+      updateScreen();
+    }
+
+
+    // ----- 3g. WHAT EACH BUTTON DOES -----
+
+    function start() {
+      turnOnSound();
+
+      // A new workout starts from round 1. If we were only paused, we skip
+      // this part and carry on from where we stopped.
+      if (phase === "ready" || phase === "done") {
+        readSettings();
+        // Show the numbers we are really using, in case one was corrected.
+        workInput.value = workSeconds;
+        restInput.value = restSeconds;
+        roundsInput.value = totalRounds;
+
+        phase = "work";
+        round = 1;
+        timeLeft = workSeconds * 1000;
+      }
+
+      running = true;
+      endTime = Date.now() + timeLeft;
+      ticker = setInterval(tick, 100);       // run tick() every 100 ms
+      updateScreen();
+    }
+
+    function pause() {
+      clearInterval(ticker);
+      running = false;
+      timeLeft = Math.max(0, endTime - Date.now());   // remember what is left
+      updateScreen();
+    }
+
+    function reset() {
+      clearInterval(ticker);
+      running = false;
+      phase = "ready";
+      round = 1;
+      readSettings();
+      timeLeft = workSeconds * 1000;
+      updateScreen();
+    }
+
+
+    // ----- 3h. CONNECT EVERYTHING -----
+    // "When this button is clicked, run that function."
+
+    startButton.addEventListener("click", start);
+    pauseButton.addEventListener("click", pause);
+    resetButton.addEventListener("click", reset);
+
+    // When a setting changes, show the new numbers straight away.
+    workInput.addEventListener("input", reset);
+    restInput.addEventListener("input", reset);
+    roundsInput.addEventListener("input", reset);
+
+    // Run reset() once now, so the page is ready when it opens.
+    reset();
+  </script>
+</body>
+</html>
